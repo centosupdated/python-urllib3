@@ -8,7 +8,7 @@
 
 Name:           python-%{srcname}
 Version:        1.10.2
-Release:        3%{?dist}
+Release:        5%{?dist}
 Summary:        Python HTTP library with thread-safe connection pooling and file post
 
 License:        MIT
@@ -25,6 +25,11 @@ Patch0:         python-urllib3-default-ssl-cert-validate.patch
 # Upstream issue: https://github.com/shazow/urllib3/pull/830
 Patch1: key-connection-pools-off-custom-keys.patch
 
+# Support IP address SAN fields.
+# https://bugzilla.redhat.com/show_bug.cgi?id=1434114
+# Upstream: https://github.com/shazow/urllib3/pull/922
+Patch2: Add-support-for-IP-address-SAN-fields.patch
+
 BuildArch:      noarch
 
 Requires:       ca-certificates
@@ -32,6 +37,7 @@ Requires:       ca-certificates
 # Previously bundled things:
 Requires:       python-six
 Requires:       python-backports-ssl_match_hostname
+Requires:       python-ipaddress
 
 %if 0%{?rhel} <= 6
 BuildRequires:  python-ordereddict
@@ -42,11 +48,11 @@ BuildRequires:  python2-devel
 BuildRequires:  python-setuptools
 BuildRequires:  python-six
 BuildRequires:  python-backports-ssl_match_hostname
+BuildRequires:  python-ipaddress
 # For unittests
 #BuildRequires: python-nose
-#BuildRequires: python-six
 #BuildRequires: python-tornado
-#BuildRequires: python-backports-ssl_match_hostname
+#BuildRequires: python-mock
 
 %if 0%{?with_python3}
 BuildRequires:  python3-devel
@@ -79,6 +85,7 @@ rm -rf test/with_dummyserver/
 
 %patch0 -p1
 %patch1 -p1
+%patch2 -p1
 
 %if 0%{?with_python3}
 rm -rf %{py3dir}
@@ -121,7 +128,7 @@ rm -rf %{buildroot}%{python3_sitelib}/dummyserver
 popd
 %endif # with_python3
 
-#%check
+#%%check
 #nosetests
 
 #%if 0%{?with_python3}
@@ -143,6 +150,14 @@ popd
 %endif # with_python3
 
 %changelog
+* Wed Oct 11 2017 Iryna Shcherbina <ishcherb@redhat.com> - 1.10.2-5
+- Add patch to support IP address SAN fields.
+Resolves: rhbz#1434114
+
+* Thu Sep 14 2017 Charalampos Stratakis <cstratak@redhat.com> - 1.10.2-4
+- Update patch to find ca_certs in the correct location.
+Resolves: rhbz#1450213
+
 * Mon Jan 23 2017 Iryna Shcherbina <ishcherb@redhat.com> - 1.10.2-3
 - Fix PoolManager instance to take into account new SSL configuration
 Resolves: rhbz#1329395
