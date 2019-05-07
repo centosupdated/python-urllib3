@@ -4,7 +4,7 @@
 
 Name:           python-%{srcname}
 Version:        1.23
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Python HTTP library with thread-safe connection pooling and file post
 
 License:        MIT
@@ -138,6 +138,10 @@ py.test-3
 
 
 %changelog
+* Wed Apr 03 2019 Tomas Orsava <torsava@redhat.com> - 1.23-7
+- Bumping due to problems with modular RPM upgrade path (#1695587)
+- Related: rhbz#1693974
+
 * Tue Jul 31 2018 Lumír Balhar <lbalhar@redhat.com> - 1.23-6
 - Make possible to disable python3 subpackage
 * Mon Jul 16 2018 Lumír Balhar <lbalhar@redhat.com> - 1.23-5
