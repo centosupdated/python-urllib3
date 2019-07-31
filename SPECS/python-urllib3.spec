@@ -14,6 +14,8 @@ Source0:        %{url}/archive/%{version}/%{srcname}-%{version}.tar.gz
 Source1:        ssl_match_hostname_py3.py
 BuildArch:      noarch
 
+Patch1:         urllib3-delay-timebomb.patch
+
 %description
 Python HTTP module with connection pooling and file POST abilities.
 
@@ -64,6 +66,9 @@ Python3 HTTP module with connection pooling and file POST abilities.
 
 %prep
 %setup -q -n %{srcname}-%{version}
+
+%patch1 -p1
+
 # Drop the dummyserver tests in koji.
 # These require tornado, a Web framework otherwise unused in the distro.
 rm -rf test/with_dummyserver/

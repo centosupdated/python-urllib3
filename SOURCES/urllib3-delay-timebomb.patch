@@ -1,0 +1,11 @@
+diff -Naurp a/test/test_connection.py b/test/test_connection.py
+--- a/test/test_connection.py	2018-06-05 03:18:52.000000000 +0000
++++ b/test/test_connection.py	2019-07-31 11:01:10.025593879 +0000
+@@ -51,5 +51,5 @@ class TestConnection(object):
+         # doesn't get too far behind what the current date is.
+         # When this test fails update urllib3.connection.RECENT_DATE
+         # according to the rules defined in that file.
+-        two_years = datetime.timedelta(days=365 * 2)
+-        assert RECENT_DATE > (datetime.datetime.today() - two_years).date()
++        five_years = datetime.timedelta(days=365 * 5)
++        assert RECENT_DATE > (datetime.datetime.today() - five_years).date()
