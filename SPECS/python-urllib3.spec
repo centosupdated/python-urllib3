@@ -4,7 +4,7 @@
 
 Name:           python-%{srcname}
 Version:        1.23
-Release:        7%{?dist}
+Release:        7.1%{?dist}
 Summary:        Python HTTP library with thread-safe connection pooling and file post
 
 License:        MIT
@@ -13,8 +13,6 @@ Source0:        %{url}/archive/%{version}/%{srcname}-%{version}.tar.gz
 # Used with Python 3.5+
 Source1:        ssl_match_hostname_py3.py
 BuildArch:      noarch
-
-Patch1:         urllib3-delay-timebomb.patch
 
 %description
 Python HTTP module with connection pooling and file POST abilities.
@@ -66,9 +64,6 @@ Python3 HTTP module with connection pooling and file POST abilities.
 
 %prep
 %setup -q -n %{srcname}-%{version}
-
-%patch1 -p1
-
 # Drop the dummyserver tests in koji.
 # These require tornado, a Web framework otherwise unused in the distro.
 rm -rf test/with_dummyserver/
@@ -79,6 +74,15 @@ rm -rf test/appengine/
 # Lots of these tests started failing, even for old versions, so it has something
 # to do with Fedora in particular. They don't fail in upstream build infrastructure
 rm -rf test/contrib/
+
+# Test `test_recent_date` fails if RECENT_DATE is not up to date.
+# Comment from the test:
+#     This test is to make sure that the RECENT_DATE value
+#     doesn't get too far behind what the current date is.
+#     When this test fails update urllib3.connection.RECENT_DATE
+#     according to the rules defined in that file.
+sed -i "s/^RECENT_DATE = datetime.date(2017, 6, 30)$/RECENT_DATE = datetime.date(2019, 2, 19)/" \
+    urllib3/connection.py
 
 %build
 %py2_build
@@ -143,6 +147,9 @@ py.test-3
 
 
 %changelog
+* Tue Aug 20 2019 Tomas Orsava <torsava@redhat.com> - 1.23-7.1
+- Update the RECENT_DATE variable that needs to be kept up-to-date
+
 * Wed Apr 03 2019 Tomas Orsava <torsava@redhat.com> - 1.23-7
 - Bumping due to problems with modular RPM upgrade path (#1695587)
 - Related: rhbz#1693974
