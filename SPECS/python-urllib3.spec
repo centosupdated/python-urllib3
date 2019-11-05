@@ -1,8 +1,8 @@
 %global srcname urllib3
 
 Name:           python-%{srcname}
-Version:        1.23
-Release:        5%{?dist}
+Version:        1.24.2
+Release:        2%{?dist}
 Summary:        Python HTTP library with thread-safe connection pooling and file post
 
 License:        MIT
@@ -11,6 +11,17 @@ Source0:        %{url}/archive/%{version}/%{srcname}-%{version}.tar.gz
 # Used with Python 3.5+
 Source1:        ssl_match_hostname_py3.py
 BuildArch:      noarch
+
+# CVE-2019-11236 python-urllib3:
+#   - CRLF injection due to not encoding the '\r\n' sequence leading to
+#     possible attack on internal service.
+#   - Also known as CVE-2019-9740 (duplicate entry)
+# Backported from:
+#  * https://github.com/urllib3/urllib3/pull/1591
+#    - Superfluous commits were omitted (flake8 checks, travis settings, macos patch)
+#  * https://github.com/urllib3/urllib3/pull/1593
+Patch1:         CVE-2019-11236.patch
+
 
 %description
 Python HTTP module with connection pooling and file POST abilities.
@@ -37,6 +48,9 @@ Python3 HTTP module with connection pooling and file POST abilities.
 
 %prep
 %setup -q -n %{srcname}-%{version}
+
+%patch1 -p1
+
 # Drop the dummyserver tests in koji.
 # These require tornado, a Web framework otherwise unused in the distro.
 rm -rf test/with_dummyserver/
@@ -47,6 +61,10 @@ rm -rf test/appengine/
 # Lots of these tests started failing, even for old versions, so it has something
 # to do with Fedora in particular. They don't fail in upstream build infrastructure
 rm -rf test/contrib/
+
+# Tests for Python built without SSL, but RHEL builds with SSL. These tests
+# fail when combined with the unbundling of backports-ssl_match_hostname
+rm -f test/test_no_ssl.py
 
 %build
 %py3_build
@@ -61,17 +79,22 @@ rm -rf %{buildroot}/%{python3_sitelib}/urllib3/packages/__pycache__/six*
 rm -rf %{buildroot}/%{python3_sitelib}/urllib3/packages/ssl_match_hostname/
 
 mkdir -p %{buildroot}/%{python3_sitelib}/urllib3/packages/
-ln -s ../../six.py %{buildroot}/%{python3_sitelib}/urllib3/packages/six.py
-ln -s ../../../__pycache__/six.cpython-%{python3_version_nodots}.opt-1.pyc %{buildroot}/%{python3_sitelib}/urllib3/packages/__pycache__/
-ln -s ../../../__pycache__/six.cpython-%{python3_version_nodots}.pyc %{buildroot}/%{python3_sitelib}/urllib3/packages/__pycache__/
+ln -s %{python3_sitelib}/six.py \
+      %{buildroot}/%{python3_sitelib}/urllib3/packages/six.py
+ln -s %{python3_sitelib}/__pycache__/six.cpython-%{python3_version_nodots}.opt-1.pyc \
+      %{buildroot}/%{python3_sitelib}/urllib3/packages/__pycache__/
+ln -s %{python3_sitelib}/__pycache__/six.cpython-%{python3_version_nodots}.pyc \
+      %{buildroot}/%{python3_sitelib}/urllib3/packages/__pycache__/
 # urllib3 requires Python 3.5 to use the standard library's match_hostname,
-# which we ship in Fedora 26, so we can safely replace the bundled version with
+# which we ship in RHEL8, so we can safely replace the bundled version with
 # this stub which imports the necessary objects.
 cp %{SOURCE1} %{buildroot}/%{python3_sitelib}/urllib3/packages/ssl_match_hostname.py
 
 
 %check
-py.test-3
+pushd test
+PYTHONPATH=%{buildroot}%{python3_sitelib}:%{python3_sitelib} %{__python3} -m pytest -v
+popd
 
 
 %files -n python3-%{srcname}
@@ -82,6 +105,15 @@ py.test-3
 
 
 %changelog
+* Wed May 22 2019 Tomas Orsava <torsava@redhat.com> - 1.24.2-2
+- Rebuilding after gating was enabled
+- Resolves: rhbz#1703361 rhbz#1706026
+
+* Fri May 03 2019 Tomas Orsava <torsava@redhat.com> - 1.24.2-1
+- Rebased to 1.24.2 to fix CVE-2019-11324
+- Added patches for CVE-2019-11236 (AKA CVE-2019-9740)
+- Resolves: rhbz#1703361 rhbz#1706026
+
 * Wed Jul 11 2018 Petr Viktorin <pviktori@redhat.com> - 1.23-5
 - Remove the Python 2 subpackage
   https://bugzilla.redhat.com/show_bug.cgi?id=1590400
