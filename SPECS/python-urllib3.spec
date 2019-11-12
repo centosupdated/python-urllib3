@@ -73,7 +73,7 @@ rm -f test/test_no_ssl.py
 #     When this test fails update urllib3.connection.RECENT_DATE
 #     according to the rules defined in that file.
 sed -i "s/^RECENT_DATE = datetime.date(2017, 6, 30)$/RECENT_DATE = datetime.date(2019, 2, 19)/" \
-    urllib3/connection.py
+    src/urllib3/connection.py
 
 %build
 %py3_build
