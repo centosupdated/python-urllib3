@@ -2,7 +2,7 @@
 
 Name:           python-%{srcname}
 Version:        1.24.2
-Release:        2%{?dist}
+Release:        4%{?dist}
 Summary:        Python HTTP library with thread-safe connection pooling and file post
 
 License:        MIT
@@ -21,7 +21,10 @@ BuildArch:      noarch
 #    - Superfluous commits were omitted (flake8 checks, travis settings, macos patch)
 #  * https://github.com/urllib3/urllib3/pull/1593
 Patch1:         CVE-2019-11236.patch
-
+# Enable post-handshake authentication for TLS 1.3
+# - https://github.com/urllib3/urllib3/issues/1634
+# - https://bugzilla.redhat.com/show_bug.cgi?id=1726743
+Patch2:         Enable_TLS_1.3_post-handshake_authentication.patch
 
 %description
 Python HTTP module with connection pooling and file POST abilities.
@@ -50,6 +53,27 @@ Python3 HTTP module with connection pooling and file POST abilities.
 %setup -q -n %{srcname}-%{version}
 
 %patch1 -p1
+%patch2 -p1
+
+# Make sure that the RECENT_DATE value doesn't get too far behind what the current date is.
+# RECENT_DATE must not be older that 2 years from the build time, or else test_recent_date
+# (from test/test_connection.py) would fail. However, it shouldn't be to close to the build time either,
+# since a user's system time could be set to a little in the past from what build time is (because of timezones,
+# corner cases, etc). As stated in the comment in src/urllib3/connection.py:
+#   When updating RECENT_DATE, move it to within two years of the current date,
+#   and not less than 6 months ago.
+#   Example: if Today is 2018-01-01, then RECENT_DATE should be any date on or
+#   after 2016-01-01 (today - 2 years) AND before 2017-07-01 (today - 6 months)
+# There is also a test_ssl_wrong_system_time test (from test/with_dummyserver/test_https.py) that tests if
+# user's system time isn't set as too far in the past, because it could lead to SSL verification errors.
+# That is why we need RECENT_DATE to be set at most 2 years ago (or else test_ssl_wrong_system_time would
+# result in false positive), but before at least 6 month ago (so this test could tolerate user's system time being
+# set to some time in the past, but not to far away from the present).
+# Next few lines update RECENT_DATE dynamically.
+
+recent_date=$(date --date "7 month ago" +"%Y, %_m, %_d")
+sed -i "s/^RECENT_DATE = datetime.date(.*)/RECENT_DATE = datetime.date($recent_date)/" src/urllib3/connection.py
+
 
 # Drop the dummyserver tests in koji.
 # These require tornado, a Web framework otherwise unused in the distro.
@@ -65,15 +89,6 @@ rm -rf test/contrib/
 # Tests for Python built without SSL, but RHEL builds with SSL. These tests
 # fail when combined with the unbundling of backports-ssl_match_hostname
 rm -f test/test_no_ssl.py
-
-# Test `test_recent_date` fails if RECENT_DATE is not up to date.
-# Comment from the test:
-#     This test is to make sure that the RECENT_DATE value
-#     doesn't get too far behind what the current date is.
-#     When this test fails update urllib3.connection.RECENT_DATE
-#     according to the rules defined in that file.
-sed -i "s/^RECENT_DATE = datetime.date(2017, 6, 30)$/RECENT_DATE = datetime.date(2019, 2, 19)/" \
-    src/urllib3/connection.py
 
 %build
 %py3_build
@@ -114,6 +129,15 @@ popd
 
 
 %changelog
+* Wed Oct 30 2019 Anna Khaitovich <akhaitov@redhat.com> - 1.24.2-4
+- Update RECENT_DATE dynamically
+Resolves: rhbz#1761380
+
+* Wed Aug 28 2019 Lumír Balhar <lbalhar@redhat.com> - 1.24.2-3
+- Enable TLS 1.3 post-handshake authentication
+- Adjust RECENT_DATE variable according to rules
+Resolves: rhbz#1726743
+
 * Wed May 22 2019 Tomas Orsava <torsava@redhat.com> - 1.24.2-2
 - Rebuilding after gating was enabled
 - Resolves: rhbz#1703361 rhbz#1706026
