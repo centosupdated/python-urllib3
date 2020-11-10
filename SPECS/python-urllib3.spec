@@ -2,7 +2,7 @@
 
 Name:           python-%{srcname}
 Version:        1.24.2
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Python HTTP library with thread-safe connection pooling and file post
 
 License:        MIT
@@ -21,10 +21,16 @@ BuildArch:      noarch
 #    - Superfluous commits were omitted (flake8 checks, travis settings, macos patch)
 #  * https://github.com/urllib3/urllib3/pull/1593
 Patch1:         CVE-2019-11236.patch
+
 # Enable post-handshake authentication for TLS 1.3
 # - https://github.com/urllib3/urllib3/issues/1634
 # - https://bugzilla.redhat.com/show_bug.cgi?id=1726743
 Patch2:         Enable_TLS_1.3_post-handshake_authentication.patch
+
+# CVE-2020-26137
+# CRLF injection via HTTP request method
+# Resolved upstream: https://github.com/urllib3/urllib3/pull/1800
+Patch3: CVE-2020-26137.patch
 
 %description
 Python HTTP module with connection pooling and file POST abilities.
@@ -54,6 +60,7 @@ Python3 HTTP module with connection pooling and file POST abilities.
 
 %patch1 -p1
 %patch2 -p1
+%patch3 -p1
 
 # Make sure that the RECENT_DATE value doesn't get too far behind what the current date is.
 # RECENT_DATE must not be older that 2 years from the build time, or else test_recent_date
@@ -129,6 +136,10 @@ popd
 
 
 %changelog
+* Mon Nov 09 2020 Charalampos Stratakis <cstratak@redhat.com> - 1.24.2-5
+- Security fix for CVE-2020-26137
+Resolves: rhbz#1883889
+
 * Wed Oct 30 2019 Anna Khaitovich <akhaitov@redhat.com> - 1.24.2-4
 - Update RECENT_DATE dynamically
 Resolves: rhbz#1761380
